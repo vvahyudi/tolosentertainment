@@ -8,6 +8,8 @@ import "./event.css"
 const TICKET_URL = "https://artatix.co.id/event/road-to-lepaspenat-vol-5"
 const INSTAGRAM_URL = "https://www.instagram.com/tolos_entertainment/"
 const EVENT_PATH = "/road-to-lepaspenat-vol-5/"
+const EVENT_NAME = "Road to Lepas Penat Vol. 5"
+const EVENT_ID = "road-to-lepaspenat-vol-5"
 const EVENT_TITLE = "Road to Lepas Penat Vol. 5 | Tolos Entertainment"
 const EVENT_DESCRIPTION =
 	"Road to Lepas Penat Vol. 5 hadir 23 Agustus 2026 di Graha Adi Poday, Sumenep. Lihat lineup dan beli tiket resmi melalui Artatix."
@@ -41,20 +43,55 @@ const ticketCategories = [
 
 type TicketButtonProps = {
 	className?: string
+	source: TicketSource
 }
 
 type TicketAssetLinkProps = {
 	ariaLabel: string
 	children: ReactNode
 	className?: string
+	source: TicketSource
 }
 
-function TicketButton({ className = "" }: TicketButtonProps) {
+type TicketSource =
+	| "header"
+	| "brand"
+	| "hero_logo"
+	| "hero_button"
+	| "hero_image"
+	| "lineup_poster"
+	| "ticket_section"
+	| "ticket_category"
+	| "closing"
+	| "footer"
+	| "mobile_sticky"
+
+function buildTicketUrl(source: TicketSource) {
+	const ticketUrl = new URL(TICKET_URL)
+	ticketUrl.searchParams.set("utm_source", "tolosentertainment")
+	ticketUrl.searchParams.set("utm_medium", "landing_page")
+	ticketUrl.searchParams.set("utm_campaign", "road_to_lepaspenat_vol_5")
+	ticketUrl.searchParams.set("utm_content", source)
+
+	return ticketUrl.href
+}
+
+function trackTicketClick(source: TicketSource) {
+	window.fbq?.("trackCustom", "TicketClick", {
+		event_name: EVENT_NAME,
+		event_id: EVENT_ID,
+		destination: "Artatix",
+		cta_location: source,
+	})
+}
+
+function TicketButton({ className = "", source }: TicketButtonProps) {
 	return (
 		<a
 			className={`event-button ${className}`.trim()}
-			href={TICKET_URL}
+			href={buildTicketUrl(source)}
 			aria-label="Beli tiket Road to Lepas Penat Vol. 5 di Artatix"
+			onClick={() => trackTicketClick(source)}
 		>
 			<span>Beli Tiket</span>
 			<span className="event-button__mark" aria-hidden="true">
@@ -68,12 +105,14 @@ function TicketAssetLink({
 	ariaLabel,
 	children,
 	className = "",
+	source,
 }: TicketAssetLinkProps) {
 	return (
 		<a
 			className={`event-asset-link ${className}`.trim()}
-			href={TICKET_URL}
+			href={buildTicketUrl(source)}
 			aria-label={ariaLabel}
+			onClick={() => trackTicketClick(source)}
 		>
 			{children}
 		</a>
@@ -273,10 +312,22 @@ function useEventMetadata() {
 	}, [])
 }
 
+function useMetaPixelViewContent() {
+	useEffect(() => {
+		window.fbq?.("track", "ViewContent", {
+			content_name: EVENT_NAME,
+			content_category: "Event Ticket",
+			content_ids: [EVENT_ID],
+			content_type: "product",
+		})
+	}, [])
+}
+
 function EventLanding() {
 	const [isMenuOpen, setIsMenuOpen] = useState(false)
 
 	useEventMetadata()
+	useMetaPixelViewContent()
 
 	const closeMenu = () => setIsMenuOpen(false)
 
@@ -290,6 +341,7 @@ function EventLanding() {
 				<TicketAssetLink
 					className="event-brand"
 					ariaLabel="Beli tiket melalui Tolos Entertainment"
+					source="brand"
 				>
 					<img
 						src={tolosLogo}
@@ -325,7 +377,7 @@ function EventLanding() {
 					>
 						{isMenuOpen ? "Tutup" : "Menu"}
 					</button>
-					<TicketButton className="event-button--header" />
+					<TicketButton className="event-button--header" source="header" />
 				</div>
 			</header>
 
@@ -340,6 +392,7 @@ function EventLanding() {
 							<TicketAssetLink
 								className="event-logo-link"
 								ariaLabel="Beli tiket Road to Lepas Penat Vol. 5"
+								source="hero_logo"
 							>
 								<img
 									src={eventLogo}
@@ -353,13 +406,14 @@ function EventLanding() {
 						<p className="event-hero__summary">
 							Presale 1 mulai Rp50.000. Cek ketersediaan langsung di Artatix.
 						</p>
-						<TicketButton />
+						<TicketButton source="hero_button" />
 					</div>
 
 					<div className="event-hero__media">
 						<TicketAssetLink
 							className="event-hero__asset"
 							ariaLabel="Beli tiket dari poster Road to Lepas Penat Vol. 5"
+							source="hero_image"
 						>
 							<picture>
 								<source media="(max-width: 700px)" srcSet={eventPoster} />
@@ -424,7 +478,10 @@ function EventLanding() {
 					</div>
 
 					<figure className="event-lineup__poster">
-						<TicketAssetLink ariaLabel="Beli tiket dari poster vertikal Road to Lepas Penat Vol. 5">
+						<TicketAssetLink
+							ariaLabel="Beli tiket dari poster vertikal Road to Lepas Penat Vol. 5"
+							source="lineup_poster"
+						>
 							<img
 								src={eventPoster}
 								alt="Poster vertikal resmi Road to Lepas Penat Vol. 5"
@@ -447,13 +504,14 @@ function EventLanding() {
 							Harga dan ketersediaan mengikuti periode penjualan yang sedang
 							berlangsung di Artatix.
 						</p>
-						<TicketButton />
+						<TicketButton source="ticket_section" />
 					</div>
 
 					<div className="event-ticket-list">
 						{ticketCategories.map((ticket) => (
 							<TicketAssetLink
 								ariaLabel={`Cek tiket ${ticket.name} di Artatix`}
+								source="ticket_category"
 								className={
 									ticket.soldOut
 										? "event-ticket event-ticket--sold"
@@ -479,12 +537,15 @@ function EventLanding() {
 						<h2 id="closing-title">Amankan tiketmu sekarang.</h2>
 						<p>Beli melalui Artatix dan ketemu di Graha Adi Poday.</p>
 					</div>
-					<TicketButton className="event-button--lime" />
+					<TicketButton className="event-button--lime" source="closing" />
 				</section>
 			</main>
 
 			<footer className="event-footer">
-				<TicketAssetLink ariaLabel="Beli tiket melalui Tolos Entertainment">
+				<TicketAssetLink
+					ariaLabel="Beli tiket melalui Tolos Entertainment"
+					source="footer"
+				>
 					<img
 						src={tolosLogo}
 						alt="Tolos Entertainment"
@@ -510,7 +571,7 @@ function EventLanding() {
 					<strong>23 Agustus 2026</strong>
 					<span>Graha Adi Poday</span>
 				</div>
-				<TicketButton />
+				<TicketButton source="mobile_sticky" />
 			</div>
 		</div>
 	)
